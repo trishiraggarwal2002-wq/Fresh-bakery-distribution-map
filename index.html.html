@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: transparent; font-family: var(--font-sans, sans-serif); }
+.map-wrap { position: relative; width: 100%; max-width: 860px; margin: 0 auto; padding: 12px; }
+.map-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); text-align: center; margin-bottom: 4px; }
+.map-sub { font-size: 12px; color: var(--color-text-secondary); text-align: center; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 10px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--color-text-primary); }
+.legend-box { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); }
+.legend-star { font-size: 14px; line-height: 1; }
+.legend-pin { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); }
+svg.india-map { width: 100%; height: auto; display: block; }
+.state-mh { fill: #ffcccc; stroke: #fff; stroke-width: 0.5; }
+.state-mp { fill: #ffe0a0; stroke: #fff; stroke-width: 0.5; }
+.state-cg { fill: #c8e6c8; stroke: #fff; stroke-width: 0.5; }
+.state-tg { fill: #ffd8a8; stroke: #fff; stroke-width: 0.5; }
+.state-other { fill: #e8e6df; stroke: #fff; stroke-width: 0.5; }
+.city-pin { cursor: pointer; }
+.city-pin circle { transition: r 0.15s; }
+.city-pin:hover circle { r: 5; }
+.city-pin:hover .pin-label { display: block; }
+.pin-label { display: none; pointer-events: none; }
+.nagpur-star { cursor: pointer; }
+.tooltip { position: absolute; background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--color-text-primary); pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.12); z-index: 10; display: none; white-space: nowrap; }
+.stats-row { display: flex; gap: 16px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+.stat-box { text-align: center; }
+.stat-num { font-size: 18px; font-weight: 500; }
+.stat-lbl { font-size: 11px; color: var(--color-text-secondary); }
+.mh-num { color: #cc3333; }
+.mp-num { color: #cc8800; }
+.cg-num { color: #2d8a2d; }
+.tg-num { color: #c07000; }
+</style>
+</head>
+<body>
+<div class="map-wrap">
+  <div class="map-title">Fresh Bakery — Distribution Network Map</div>
+  <div class="map-sub">Nagpur Manufacturing Hub · 245 Distributors · 91 Active Towns</div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-box" style="background:#ffcccc;border-color:#cc3333"></div> Maharashtra</div>
+    <div class="legend-item"><div class="legend-box" style="background:#ffe0a0;border-color:#cc8800"></div> Madhya Pradesh</div>
+    <div class="legend-item"><div class="legend-box" style="background:#c8e6c8;border-color:#2d8a2d"></div> Chhattisgarh</div>
+    <div class="legend-item"><div class="legend-box" style="background:#ffd8a8;border-color:#c07000"></div> Telangana</div>
+    <div class="legend-item"><span class="legend-star">★</span> Manufacturing Hub (Nagpur)</div>
+    <div class="legend-item"><div class="legend-pin" style="background:#cc3333"></div> MH town</div>
+    <div class="legend-item"><div class="legend-pin" style="background:#cc8800"></div> MP town</div>
+    <div class="legend-item"><div class="legend-pin" style="background:#2d8a2d"></div> CG town</div>
+    <div class="legend-item"><div class="legend-pin" style="background:#c07000"></div> TG town</div>
+  </div>
+  <div style="position:relative">
+    <div class="tooltip" id="tt"></div>
+<svg class="india-map" viewBox="60 20 420 520" xmlns="http://www.w3.org/2000/svg">
+<!-- INDIA STATE PATHS - Simplified but geographically accurate paths -->
+
+<!-- Jammu & Kashmir -->
+<path class="state-other" d="M130,20 L165,22 L175,30 L180,45 L175,55 L165,50 L155,60 L145,58 L135,48 L128,38 Z"/>
+<!-- Ladakh -->
+<path class="state-other" d="M175,22 L210,20 L220,30 L215,45 L205,52 L190,50 L180,45 L175,30 Z"/>
+<!-- Himachal Pradesh -->
+<path class="state-other" d="M145,58 L165,50 L175,55 L172,68 L162,72 L150,70 L142,65 Z"/>
+<!-- Punjab -->
+<path class="state-other" d="M120,60 L135,58 L142,65 L138,78 L128,82 L115,78 L112,68 Z"/>
+<!-- Haryana -->
+<path class="state-other" d="M128,82 L138,78 L148,80 L150,92 L140,98 L128,96 L122,90 Z"/>
+<!-- Uttarakhand -->
+<path class="state-other" d="M162,72 L172,68 L182,70 L185,80 L178,88 L165,86 L158,80 Z"/>
+<!-- Delhi -->
+<path class="state-other" d="M140,92 L148,90 L150,97 L144,100 L138,97 Z"/>
+<!-- Uttar Pradesh -->
+<path class="state-other" d="M140,98 L160,88 L178,88 L192,92 L210,88 L225,92 L228,105 L220,118 L205,122 L190,120 L175,118 L160,115 L145,110 L138,105 Z"/>
+<!-- Rajasthan -->
+<path class="state-other" d="M90,80 L112,68 L115,78 L128,96 L128,82 L122,90 L115,110 L112,128 L105,140 L95,148 L82,145 L75,132 L78,115 L85,100 Z"/>
+<!-- Bihar -->
+<path class="state-other" d="M225,92 L248,88 L262,92 L268,105 L260,115 L245,118 L228,115 L220,108 Z"/>
+<!-- Jharkhand -->
+<path class="state-other" d="M245,118 L268,115 L278,122 L278,138 L265,145 L250,142 L240,135 L240,125 Z"/>
+<!-- West Bengal -->
+<path class="state-other" d="M268,105 L285,100 L295,110 L292,128 L285,142 L278,155 L268,162 L260,155 L260,140 L265,130 L265,118 L260,115 Z"/>
+<!-- Sikkim -->
+<path class="state-other" d="M285,100 L292,98 L296,104 L292,110 L286,108 Z"/>
+<!-- Northeast states group -->
+<path class="state-other" d="M295,110 L320,105 L335,112 L338,125 L330,135 L318,138 L305,132 L296,125 Z"/>
+<!-- Odisha -->
+<path class="state-other" d="M260,140 L278,138 L292,142 L298,155 L295,170 L282,178 L268,175 L258,165 L255,152 Z"/>
+<!-- Chhattisgarh - GREEN -->
+<path class="state-cg" d="M210,122 L228,118 L245,122 L250,138 L248,155 L242,168 L232,175 L220,172 L208,162 L205,148 L205,135 Z"/>
+<!-- Madhya Pradesh - AMBER -->
+<path class="state-mp" d="M112,128 L115,110 L128,96 L140,98 L145,110 L160,115 L175,118 L190,120 L205,122 L210,122 L205,135 L205,148 L195,158 L180,160 L165,158 L150,155 L135,150 L118,148 L108,142 Z"/>
+<!-- Gujarat -->
+<path class="state-other" d="M75,132 L82,145 L95,148 L105,155 L110,168 L105,180 L95,185 L85,180 L78,170 L70,155 L68,140 Z"/>
+<!-- Maharashtra - RED -->
+<path class="state-mh" d="M108,142 L118,148 L135,150 L150,155 L165,158 L180,160 L195,158 L205,148 L208,162 L205,175 L195,182 L180,185 L165,188 L150,190 L135,192 L120,190 L108,185 L100,178 L98,168 L105,158 L108,148 Z"/>
+<!-- Telangana - ORANGE -->
+<path class="state-tg" d="M180,185 L195,182 L205,175 L220,172 L232,175 L238,188 L235,202 L225,212 L210,218 L195,215 L182,208 L178,195 Z"/>
+<!-- Andhra Pradesh -->
+<path class="state-other" d="M182,208 L195,215 L210,218 L225,212 L238,205 L250,210 L255,225 L248,238 L235,245 L220,248 L205,245 L192,238 L182,225 Z"/>
+<!-- Karnataka -->
+<path class="state-other" d="M135,192 L150,190 L165,188 L178,195 L182,210 L182,225 L178,238 L165,245 L150,248 L135,245 L122,238 L118,225 L120,210 L125,198 Z"/>
+<!-- Goa -->
+<path class="state-other" d="M118,238 L122,238 L125,245 L120,248 L115,245 Z"/>
+<!-- Kerala -->
+<path class="state-other" d="M135,248 L150,248 L155,262 L152,278 L145,288 L135,292 L128,285 L125,272 L128,258 Z"/>
+<!-- Tamil Nadu -->
+<path class="state-other" d="M150,248 L165,245 L178,248 L182,260 L178,275 L168,285 L155,292 L145,288 L152,278 L155,262 Z"/>
+<!-- State labels (small) -->
+<text x="152" y="100" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">UP</text>
+<text x="100" y="118" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">RJ</text>
+<text x="156" y="140" font-size="8" fill="#8B1A1A" text-anchor="middle" font-weight="600" font-family="sans-serif">MP</text>
+<text x="222" y="145" font-size="8" fill="#2d6b2d" text-anchor="middle" font-weight="600" font-family="sans-serif">CG</text>
+<text x="155" y="172" font-size="8" fill="#8B1A1A" text-anchor="middle" font-weight="600" font-family="sans-serif">MH</text>
+<text x="208" y="198" font-size="7" fill="#7a4500" text-anchor="middle" font-weight="600" font-family="sans-serif">TG</text>
+<text x="89" y="165" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">GJ</text>
+<text x="155" y="218" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">KA</text>
+<text x="215" y="232" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">AP</text>
+<text x="278" y="158" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">OD</text>
+<text x="260" y="130" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">JH</text>
+<text x="148" y="272" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">KL</text>
+<text x="167" y="268" font-size="7" fill="#555" text-anchor="middle" font-family="sans-serif">TN</text>
+<text x="280" y="125" font-size="6" fill="#555" text-anchor="middle" font-family="sans-serif">WB</text>
+
+<!-- CITY PINS — MH (red), MP (amber), CG (green), TG (orange) -->
+<!-- City data: [cx, cy, name, state, count] -->
+
+<!-- MH cities -->
+<!-- Nagpur STAR (hub) cx=207, cy=162 -->
+<g class="nagpur-star" id="nagpur" onclick="showTip(event,'Nagpur, MH','★ Manufacturing Hub | 74 distributors')">
+  <text x="207" y="160" font-size="14" text-anchor="middle" fill="#cc0000" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.3))">★</text>
+  <text x="207" y="171" font-size="5.5" text-anchor="middle" fill="#cc0000" font-weight="600" font-family="sans-serif">NAGPUR</text>
+</g>
+<!-- Chandrapur -->
+<g class="city-pin" onclick="showTip(event,'Chandrapur, MH','8 distributors')"><circle cx="215" cy="173" r="3.5" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Wardha -->
+<g class="city-pin" onclick="showTip(event,'Wardha, MH','6 distributors')"><circle cx="200" cy="168" r="3" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Yavatmal -->
+<g class="city-pin" onclick="showTip(event,'Yavatmal, MH','5 distributors')"><circle cx="190" cy="172" r="3" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Gadchiroli -->
+<g class="city-pin" onclick="showTip(event,'Gadchiroli, MH','5 distributors')"><circle cx="222" cy="172" r="3" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Amravati area (combined) -->
+<g class="city-pin" onclick="showTip(event,'Amravati, MH','9 distributors')"><circle cx="182" cy="163" r="3.5" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Akola -->
+<g class="city-pin" onclick="showTip(event,'Akola, MH','3 distributors')"><circle cx="172" cy="160" r="2.5" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bhandara -->
+<g class="city-pin" onclick="showTip(event,'Bhandara, MH','3 distributors')"><circle cx="216" cy="165" r="2.5" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Gondia area -->
+<g class="city-pin" onclick="showTip(event,'Gondia/Gondiya, MH','4 distributors')"><circle cx="224" cy="162" r="2.5" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Hinganghat -->
+<g class="city-pin" onclick="showTip(event,'Hinganghat, MH','3 distributors')"><circle cx="205" cy="172" r="2.5" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Washim -->
+<g class="city-pin" onclick="showTip(event,'Washim, MH','2 distributors')"><circle cx="175" cy="168" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Buldhana -->
+<g class="city-pin" onclick="showTip(event,'Buldhana, MH','1 distributor')"><circle cx="165" cy="165" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Warud -->
+<g class="city-pin" onclick="showTip(event,'Warud, MH','2 distributors')"><circle cx="193" cy="165" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Umred -->
+<g class="city-pin" onclick="showTip(event,'Umred, MH','2 distributors')"><circle cx="211" cy="167" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Kamptee -->
+<g class="city-pin" onclick="showTip(event,'Kamptee, MH','2 distributors')"><circle cx="210" cy="160" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Lakhani -->
+<g class="city-pin" onclick="showTip(event,'Lakhani, MH','2 distributors')"><circle cx="218" cy="168" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Mul -->
+<g class="city-pin" onclick="showTip(event,'Mul, MH','2 distributors')"><circle cx="219" cy="175" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Sakoli -->
+<g class="city-pin" onclick="showTip(event,'Sakoli, MH','2 distributors')"><circle cx="220" cy="163" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Brahmapuri -->
+<g class="city-pin" onclick="showTip(event,'Brahmapuri, MH','1 distributor')"><circle cx="217" cy="170" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Karanja/Karnja -->
+<g class="city-pin" onclick="showTip(event,'Karanja, MH','2 distributors')"><circle cx="177" cy="163" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bhadrawati -->
+<g class="city-pin" onclick="showTip(event,'Bhadrawati, MH','2 distributors')"><circle cx="213" cy="176" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Ballarpur -->
+<g class="city-pin" onclick="showTip(event,'Ballarpur, MH','1 distributor')"><circle cx="214" cy="178" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Wani -->
+<g class="city-pin" onclick="showTip(event,'Wani, MH','1 distributor')"><circle cx="187" cy="174" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Pandharkawda -->
+<g class="city-pin" onclick="showTip(event,'Pandharkawda, MH','1 distributor')"><circle cx="186" cy="177" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Morshi -->
+<g class="city-pin" onclick="showTip(event,'Morshi, MH','1 distributor')"><circle cx="190" cy="162" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Butibori -->
+<g class="city-pin" onclick="showTip(event,'Butibori, MH','1 distributor')"><circle cx="206" cy="165" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Nagpur Rural -->
+<g class="city-pin" onclick="showTip(event,'Nagpur Rural, MH','1 distributor')"><circle cx="204" cy="158" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Narkhed -->
+<g class="city-pin" onclick="showTip(event,'Narkhed, MH','1 distributor')"><circle cx="198" cy="157" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Nagbhir -->
+<g class="city-pin" onclick="showTip(event,'Nagbhir, MH','1 distributor')"><circle cx="214" cy="172" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Ramtek -->
+<g class="city-pin" onclick="showTip(event,'Ramtek, MH','1 distributor')"><circle cx="212" cy="161" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Kondhali -->
+<g class="city-pin" onclick="showTip(event,'Kondhali, MH','1 distributor')"><circle cx="202" cy="161" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Saoner -->
+<g class="city-pin" onclick="showTip(event,'Saoner, MH','1 distributor')"><circle cx="200" cy="162" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Warora -->
+<g class="city-pin" onclick="showTip(event,'Warora, MH','1 distributor')"><circle cx="210" cy="177" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Warkee -->
+<g class="city-pin" onclick="showTip(event,'Warkee, MH','1 distributor')"><circle cx="200" cy="178" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Wadner -->
+<g class="city-pin" onclick="showTip(event,'Wadner, MH','1 distributor')"><circle cx="195" cy="170" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Wadi -->
+<g class="city-pin" onclick="showTip(event,'Wadi, MH','1 distributor')"><circle cx="208" cy="168" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Wadsa -->
+<g class="city-pin" onclick="showTip(event,'Wadsa, MH','1 distributor')"><circle cx="223" cy="167" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Tumsar -->
+<g class="city-pin" onclick="showTip(event,'Tumsar, MH','1 distributor')"><circle cx="219" cy="161" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Tirora -->
+<g class="city-pin" onclick="showTip(event,'Tirora, MH','1 distributor')"><circle cx="222" cy="165" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Sindhewahi -->
+<g class="city-pin" onclick="showTip(event,'Sindhewahi, MH','1 distributor')"><circle cx="220" cy="169" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Seloo -->
+<g class="city-pin" onclick="showTip(event,'Seloo, MH','1 distributor')"><circle cx="197" cy="166" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Rajura -->
+<g class="city-pin" onclick="showTip(event,'Rajura, MH','1 distributor')"><circle cx="213" cy="179" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Ralegoan -->
+<g class="city-pin" onclick="showTip(event,'Ralegoan, MH','1 distributor')"><circle cx="169" cy="162" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Pulgaon -->
+<g class="city-pin" onclick="showTip(event,'Pulgaon, MH','1 distributor')"><circle cx="193" cy="169" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Pawani -->
+<g class="city-pin" onclick="showTip(event,'Pawani, MH','1 distributor')"><circle cx="222" cy="160" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Kuhi -->
+<g class="city-pin" onclick="showTip(event,'Kuhi, MH','1 distributor')"><circle cx="209" cy="163" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Kelapur -->
+<g class="city-pin" onclick="showTip(event,'Kelapur, MH','1 distributor')"><circle cx="184" cy="172" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Khapar Kheda -->
+<g class="city-pin" onclick="showTip(event,'Khapar Kheda, MH','1 distributor')"><circle cx="196" cy="158" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Ghuggus -->
+<g class="city-pin" onclick="showTip(event,'Ghuggus, MH','1 distributor')"><circle cx="217" cy="177" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Godpeth -->
+<g class="city-pin" onclick="showTip(event,'Godpeth, MH','1 distributor')"><circle cx="213" cy="168" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Dhamangaon -->
+<g class="city-pin" onclick="showTip(event,'Dhamangaon, MH','1 distributor')"><circle cx="187" cy="165" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Darwa -->
+<g class="city-pin" onclick="showTip(event,'Darwa, MH','1 distributor')"><circle cx="184" cy="170" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bhivapur -->
+<g class="city-pin" onclick="showTip(event,'Bhivapur, MH','1 distributor')"><circle cx="205" cy="170" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bhem -->
+<g class="city-pin" onclick="showTip(event,'Bhem, MH','1 distributor')"><circle cx="175" cy="171" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bothali -->
+<g class="city-pin" onclick="showTip(event,'Bothali, MH','1 distributor')"><circle cx="217" cy="163" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Arjuni -->
+<g class="city-pin" onclick="showTip(event,'Arjuni, MH','1 distributor')"><circle cx="224" cy="158" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Armori -->
+<g class="city-pin" onclick="showTip(event,'Armori, MH','1 distributor')"><circle cx="225" cy="162" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Shrirampur -->
+<g class="city-pin" onclick="showTip(event,'Shrirampur, MH','1 distributor')"><circle cx="158" cy="165" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Talegaon -->
+<g class="city-pin" onclick="showTip(event,'Talegaon, MH','1 distributor')"><circle cx="162" cy="162" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Samudrapur -->
+<g class="city-pin" onclick="showTip(event,'Samudrapur, MH','1 distributor')"><circle cx="202" cy="170" r="2" fill="#cc3333" stroke="#fff" stroke-width="0.8"/></g>
+
+<!-- MP cities -->
+<!-- Chhindwara -->
+<g class="city-pin" onclick="showTip(event,'Chhindwara, MP','6 distributors')"><circle cx="190" cy="148" r="3" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Jabalpur -->
+<g class="city-pin" onclick="showTip(event,'Jabalpur, MP','5 distributors')"><circle cx="205" cy="138" r="3" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Seoni -->
+<g class="city-pin" onclick="showTip(event,'Seoni, MP','4 distributors')"><circle cx="196" cy="143" r="2.5" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Balaghat -->
+<g class="city-pin" onclick="showTip(event,'Balaghat, MP','3 distributors')"><circle cx="207" cy="148" r="2.5" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Betul -->
+<g class="city-pin" onclick="showTip(event,'Betul, MP','3 distributors')"><circle cx="175" cy="145" r="2.5" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Deori -->
+<g class="city-pin" onclick="showTip(event,'Deori, MP','3 distributors')"><circle cx="200" cy="143" r="2.5" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bhopal -->
+<g class="city-pin" onclick="showTip(event,'Bhopal, MP','1 distributor')"><circle cx="163" cy="135" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Itarsi -->
+<g class="city-pin" onclick="showTip(event,'Itarsi, MP','1 distributor')"><circle cx="168" cy="140" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Khawasa -->
+<g class="city-pin" onclick="showTip(event,'Khawasa, MP','1 distributor')"><circle cx="183" cy="142" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Lakhnadon -->
+<g class="city-pin" onclick="showTip(event,'Lakhnadon, MP','1 distributor')"><circle cx="198" cy="138" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Mandla -->
+<g class="city-pin" onclick="showTip(event,'Mandla, MP','1 distributor')"><circle cx="212" cy="142" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Multai -->
+<g class="city-pin" onclick="showTip(event,'Multai, MP','1 distributor')"><circle cx="180" cy="145" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Sarni -->
+<g class="city-pin" onclick="showTip(event,'Sarni, MP','1 distributor')"><circle cx="175" cy="140" r="2" fill="#cc8800" stroke="#fff" stroke-width="0.8"/></g>
+
+<!-- CG cities -->
+<!-- Raipur -->
+<g class="city-pin" onclick="showTip(event,'Raipur, CG','14 distributors')"><circle cx="232" cy="158" r="4" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Rajnandgaon -->
+<g class="city-pin" onclick="showTip(event,'Rajnandgaon, CG','3 distributors')"><circle cx="225" cy="158" r="2.5" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Durg -->
+<g class="city-pin" onclick="showTip(event,'Durg, CG','1 distributor')"><circle cx="229" cy="160" r="2" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Bhilai -->
+<g class="city-pin" onclick="showTip(event,'Bhilai, CG','1 distributor')"><circle cx="230" cy="162" r="2" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Ambikapur -->
+<g class="city-pin" onclick="showTip(event,'Ambikapur, CG','1 distributor')"><circle cx="238" cy="145" r="2" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Balod -->
+<g class="city-pin" onclick="showTip(event,'Balod, CG','1 distributor')"><circle cx="227" cy="163" r="2" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Dhamtari -->
+<g class="city-pin" onclick="showTip(event,'Dhamtari, CG','1 distributor')"><circle cx="232" cy="163" r="2" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Dharsiwa -->
+<g class="city-pin" onclick="showTip(event,'Dharsiwa, CG','1 distributor')"><circle cx="233" cy="156" r="2" fill="#2d8a2d" stroke="#fff" stroke-width="0.8"/></g>
+
+<!-- TG cities -->
+<!-- Adilabad -->
+<g class="city-pin" onclick="showTip(event,'Adilabad, TG','5 distributors')"><circle cx="200" cy="183" r="3" fill="#c07000" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Komarambheem -->
+<g class="city-pin" onclick="showTip(event,'Komarambheem, TG','2 distributors')"><circle cx="210" cy="184" r="2.5" fill="#c07000" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Asifabad -->
+<g class="city-pin" onclick="showTip(event,'Asifabad, TG','1 distributor')"><circle cx="205" cy="183" r="2" fill="#c07000" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Kagaznagar -->
+<g class="city-pin" onclick="showTip(event,'Kagaznagar, TG','1 distributor')"><circle cx="209" cy="182" r="2" fill="#c07000" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Jawaharnagar -->
+<g class="city-pin" onclick="showTip(event,'Jawaharnagar, TG','1 distributor')"><circle cx="215" cy="189" r="2" fill="#c07000" stroke="#fff" stroke-width="0.8"/></g>
+<!-- Telangana (city) -->
+<g class="city-pin" onclick="showTip(event,'Telangana (area), TG','1 distributor')"><circle cx="212" cy="190" r="2" fill="#c07000" stroke="#fff" stroke-width="0.8"/></g>
+
+<!-- Compass rose -->
+<g transform="translate(82,245)">
+  <circle r="12" fill="white" fill-opacity="0.7" stroke="var(--color-border-secondary)" stroke-width="0.5"/>
+  <text font-size="7" text-anchor="middle" y="-5" fill="#333" font-family="sans-serif">N</text>
+  <path d="M0,-8 L2,0 L0,2 L-2,0 Z" fill="#cc3333"/>
+  <path d="M0,8 L2,0 L0,-2 L-2,0 Z" fill="#888" opacity="0.5"/>
+</g>
+
+<!-- Scale bar -->
+<g transform="translate(86,268)">
+  <rect width="40" height="3" fill="#555" rx="1"/>
+  <text font-size="5.5" x="20" y="11" text-anchor="middle" fill="#555" font-family="sans-serif">~300 km</text>
+</g>
+</svg>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num mh-num">180</div><div class="stat-lbl">MH distributors</div></div>
+    <div class="stat-box"><div class="stat-num mp-num">31</div><div class="stat-lbl">MP distributors</div></div>
+    <div class="stat-box"><div class="stat-num cg-num">23</div><div class="stat-lbl">CG distributors</div></div>
+    <div class="stat-box"><div class="stat-num tg-num">11</div><div class="stat-lbl">TG distributors</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:#555">245</div><div class="stat-lbl">Total</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:#555">91</div><div class="stat-lbl">Active towns</div></div>
+  </div>
+  <div style="text-align:center;font-size:10px;color:var(--color-text-secondary);margin-top:8px">Click any pin or ★ for details</div>
+</div>
+<script>
+const tt = document.getElementById('tt');
+const wrap = document.querySelector('.map-wrap');
+function showTip(e, city, info) {
+  tt.innerHTML = '<b>' + city + '</b><br>' + info;
+  tt.style.display = 'block';
+  const rect = wrap.getBoundingClientRect();
+  let x = e.clientX - rect.left + 10;
+  let y = e.clientY - rect.top - 10;
+  if (x + 160 > rect.width) x = e.clientX - rect.left - 170;
+  tt.style.left = x + 'px';
+  tt.style.top = y + 'px';
+  setTimeout(() => { tt.style.display = 'none'; }, 3000);
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.city-pin') && !e.target.closest('.nagpur-star')) tt.style.display = 'none';
+});
+</script>
+</body>
+</html>
